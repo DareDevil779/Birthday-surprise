@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Happy Birthday To My Lovely Potato 🎉</title>
+
+<style>
+  :root{
+    --bg:#0f0f1a;
+    --accent:#ff6b9a;
+    --muted:#b8b8c8;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto;}
+  body{
+    background: linear-gradient(180deg,#05050a 0%, var(--bg) 60%);
+    color:#fff; overflow:hidden; display:flex; align-items:center; justify-content:center;
+    padding:16px;
+  }
+  .card{
+    width:100%; max-width:720px; height:calc(100vh - 32px);
+    background:rgba(255,255,255,0.02);
+    border-radius:18px; box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    padding:18px; display:flex; flex-direction:column; gap:12px;
+    position:relative; overflow:hidden;
+  }
+  .title{font-size:20px; font-weight:700; display:flex; gap:8px; align-items:center}
+  .sub{font-size:12px;color:var(--muted)}
+  .wishes{ flex:1; display:flex; align-items:center; justify-content:center; padding:10px; }
+  .wish-box{ width:100%; max-width:560px; text-align:center; border-radius:14px; padding:18px;
+    background:rgba(255,255,255,0.05); backdrop-filter: blur(6px); }
+  .wish-text{ font-size:28px; font-weight:700; color: #fff; text-shadow:0 6px 24px rgba(255,107,154,0.12); }
+  .wish-small{ margin-top:8px; color:var(--muted); font-size:13px }
+  .glow{ animation: glow 2.8s ease-in-out infinite; }
+  @keyframes glow{ 0%,100%{filter:brightness(1)} 50%{filter:brightness(1.1)} }
+  .rain-wish{
+    position:fixed; pointer-events:none; font-weight:700; font-size:14px; opacity:0.95;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+  <div class="card" id="app">
+    <header>
+      <div>
+        <div class="title"><span class="glow">Happy Birthday 🎉</span></div>
+        <div class="sub" id="targetTime">Timer loading...</div>
+      </div>
+    </header>
+    <main class="wishes">
+      <div class="wish-box">
+        <div id="wishText" class="wish-text">Loading wishes…</div>
+        <div id="wishSub" class="wish-small">Countdown running till midnight ✨</div>
+      </div>
+    </main>
+    <canvas id="fireCanvas" style="position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none;"></canvas>
+  </div>
+
+<script>
+(() => {
+  const wishes = [
+    "Happy Birthday To You! Roushan x Shanzay x Potato 🎂",
+    "May You Live a Long Happy Life My Sweet Potato ✨",
+    "Har khwahish poori ho ❤️",
+    "Smile big, cake bigger 🍰",
+    "May You Meet Success In Every Turn Roushan 🙏"
+  ];
+  const wishText = document.getElementById('wishText');
+  const targetTimeEl = document.getElementById('targetTime');
+  const fireCanvas = document.getElementById('fireCanvas');
+  const card = document.getElementById('app');
+  wishText.textContent = wishes[0];
+
+  /* Falling Wishes */
+  const maxRain = 12;
+  const activeRain = new Set();
+  function spawnRain(text){
+    if(activeRain.size >= maxRain) return;
+    const el = document.createElement('div');
+    el.className = 'rain-wish';
+    el.textContent = text;
+    document.body.appendChild(el);
+    activeRain.add(el);
+    el.style.left = (Math.random() * (window.innerWidth - 80) + 20) + 'px';
+    el.style.top = '-30px';
+    el.style.opacity = '0';
+    el.style.transition = 'transform 4s linear, opacity 3s ease';
+    requestAnimationFrame(()=> {
+      el.style.opacity = '1';
+      el.style.transform = `translateY(${window.innerHeight + 60}px) rotate(${(-10 + Math.random()*20)}deg)`;
+    });
+    setTimeout(()=> { try{ document.body.removeChild(el);}catch(e){} activeRain.delete(el); }, 5000);
+  }
+
+  /* Fireworks */
+  function setupCanvas(){
+    const dpr = window.devicePixelRatio || 1;
+    const ctx = fireCanvas.getContext('2d', { alpha: true });
+    function resize(){
+      fireCanvas.width = fireCanvas.clientWidth * dpr;
+      fireCanvas.height = fireCanvas.clientHeight * dpr;
+      ctx.scale(dpr, dpr);
+    }
+    fireCanvas.style.width = '100%';
+    fireCanvas.style.height = '100%';
+    ctx.globalCompositeOperation = 'lighter';
+    resize(); window.addEventListener('resize', resize);
+
+    const particles = [];
+    function spawnFirework(x, y){
+      const count = 20;
+      const hue = 330 * Math.random();
+      for(let i=0;i<count;i++){
+        particles.push({
+          x, y,
+          vx: (Math.random()-0.5) * 6,
+          vy: (Math.random()-0.9) * 6,
+          life: 60 + Math.random()*60,
+          age:0, size: 1 + Math.random()*2, hue
+        });
+      }
+    }
+    function render(){
+      ctx.clearRect(0,0,fireCanvas.width, fireCanvas.height);
+      const W = fireCanvas.clientWidth, H = fireCanvas.clientHeight;
+      for(let i = particles.length -1; i >= 0; i--){
+        const p = particles[i];
+        p.age++; p.vy += 0.06; p.x += p.vx; p.y += p.vy;
+        const alpha = Math.max(0, 1 - p.age / p.life);
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue},85%,60%,${alpha})`;
+        ctx.arc(p.x, p.y, p.size * (0.6 + alpha), 0, Math.PI*2);
+        ctx.fill();
+        if(p.age > p.life || p.y > H + 60){ particles.splice(i,1); }
+      }
+      requestAnimationFrame(render);
+    }
+    render();
+    return { explodeAt(px, py){ spawnFirework(px, py); } };
+  }
+  const fire = setupCanvas();
+
+  /* Timer */
+  const now = new Date();
+// abhi se 10 second baad trigger hoga
+// aaj raat 12:00 AM set karna
+const midnight = new Date();
+midnight.setHours(24, 0, 0, 0);
+  function updateTargetText(){
+    const diff = Math.max(0, Math.floor((midnight - new Date())/1000));
+    const h = Math.floor(diff/3600);
+    const m = Math.floor((diff%3600)/60);
+    const s = diff%60;
+    targetTimeEl.textContent = `Countdown: ${h}h ${m}m ${s}s left`;
+    if(diff <= 0){ triggerEvent(); clearInterval(timer); }
+  }
+
+  function triggerEvent(){
+    targetTimeEl.textContent = "🎉 It's Midnight! Happy Birthday! 🎉";
+    let idx = 0;
+    setInterval(()=> {
+      idx = (idx+1) % wishes.length;
+      wishText.textContent = wishes[idx];
+      spawnRain(wishes[idx]);
+      const rect = card.getBoundingClientRect();
+      fire.explodeAt(rect.left + Math.random()*rect.width, rect.top + rect.height*0.3 + Math.random()*200);
+    }, 1500); // har 1.5 sec baad naya firework + wish
+  }
+
+  updateTargetText();
+  const timer = setInterval(updateTargetText, 1000);
+})();
+</script>
+</body>
+</html>
